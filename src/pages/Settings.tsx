@@ -340,7 +340,7 @@ function FiscalTab({ working, update }: TabProps): JSX.Element {
 				/>
 				<Checkbox
 					label="I have reached state pension age (AOW)"
-					hint="Lowers the rate in the first box 1 bracket."
+					hint="Tick this if you were that age on 1 January. It lowers the first box 1 rate, but also halves the entrepreneur deductions and tax credits."
 					checked={fiscal.reachedStatePensionAge}
 					onCheckedChange={(checked) =>
 						set({ reachedStatePensionAge: checked })

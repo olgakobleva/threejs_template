@@ -401,6 +401,8 @@ export interface ExpenseCategory {
 	/** Reference to the underlying rule, for the user to verify. */
 	reference: string;
 	typicalVatRate: VatRate;
+	/** The rate that applied until a statutory change took effect. */
+	earlierVatRate?: { before: ISODate; rate: VatRate };
 	isCustom: boolean;
 }
 
@@ -438,6 +440,10 @@ export interface TaxYearParameters {
 	kiaThresholdCents: Cents;
 	kiaCeilingCents: Cents;
 	kiaRatePercent: number;
+	/** Fixed allowance between the ceiling and the start of the taper. */
+	kiaPlateauCents: Cents;
+	kiaTaperFromCents: Cents;
+	kiaTaperPercent: number;
 	/** Untaxed kilometre allowance for a privately-owned car. */
 	mileageAllowanceCentsPerKm: number;
 	/** Minimum net purchase price above which an item must be capitalised. */
@@ -450,6 +456,9 @@ export interface TaxYearParameters {
 	mixedCostsDeductiblePercent: number;
 	generalTaxCredit: CreditPhase[];
 	labourTaxCredit: CreditPhase[];
+	/** Credits for taxpayers at state pension age for the whole year. */
+	generalTaxCreditAow: CreditPhase[];
+	labourTaxCreditAow: CreditPhase[];
 	zvwRatePercent: number;
 	zvwMaxIncomeCents: Cents;
 	korTurnoverCeilingCents: Cents;

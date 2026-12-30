@@ -15,6 +15,9 @@ import { expenseTotals } from './vat';
  * here so the app is useful without a key and without spending anything.
  */
 
+/** Per recipient per year, excluding BTW (Besluit uitsluiting aftrek omzetbelasting). */
+const GIFT_VAT_LIMIT_CENTS = 22_700;
+
 export type FlagSeverity = 'error' | 'warning' | 'info';
 
 export interface DeductionFlag {
@@ -232,6 +235,42 @@ export function reviewExpense(
 				'Meals and entertaining need to show who was there and why. Without that this is private.',
 			action: 'Note the client and the occasion.',
 		});
+	}
+
+	if (
+		category.id === 'internet_home' &&
+		expense.profitDeductiblePercent === 0
+	) {
+		flags.push({
+			severity: 'warning',
+			code: 'internet_not_deducted',
+			message:
+				'This deducts nothing from profit, but the business share of home internet is deductible. An earlier version of the app had this rule wrong.',
+			action: 'Set profit-deductible to 100% and business use to your business share.',
+		});
+	}
+
+	if (category.id === 'business_gifts') {
+		const overLimit = expense.netCents > GIFT_VAT_LIMIT_CENTS;
+		if (overLimit && expense.vatDeductiblePercent > 0) {
+			flags.push({
+				severity: 'warning',
+				code: 'gift_over_vat_limit',
+				message: `If this went to one recipient, it is above ${formatMoney(
+					GIFT_VAT_LIMIT_CENTS,
+				)} and none of its BTW is reclaimable.`,
+				action: 'Set VAT-reclaimable to 0%, unless it was shared out over several recipients.',
+			});
+		} else if (!overLimit && expense.vatDeductiblePercent === 0) {
+			flags.push({
+				severity: 'info',
+				code: 'gift_vat_not_claimed',
+				message: `BTW on gifts is reclaimable while one recipient gets no more than ${formatMoney(
+					GIFT_VAT_LIMIT_CENTS,
+				)} in a year.`,
+				action: 'If that holds here, set VAT-reclaimable to 100%.',
+			});
+		}
 	}
 
 	if (category.id === 'workspace_home_qualifying') {

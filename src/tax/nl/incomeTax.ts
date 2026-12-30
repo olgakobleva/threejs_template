@@ -103,7 +103,7 @@ export function computeProfitAndLoss(
 	for (const expense of yearExpenses) {
 		const totals = expenseTotals(expense);
 		deductibleCostsCents += totals.deductibleCost;
-		totalCostsBookedCents += totals.net;
+		totalCostsBookedCents += totals.costAfterReclaim;
 
 		const category = categories.find(
 			(candidate) => candidate.id === expense.categoryId,
@@ -117,9 +117,9 @@ export function computeProfitAndLoss(
 			disallowedCents: 0,
 			count: 0,
 		};
-		row.grossCents += totals.net;
+		row.grossCents += totals.costAfterReclaim;
 		row.deductibleCents += totals.deductibleCost;
-		row.disallowedCents += totals.net - totals.deductibleCost;
+		row.disallowedCents += totals.costAfterReclaim - totals.deductibleCost;
 		row.count += 1;
 		byCategory.set(key, row);
 	}
@@ -278,6 +278,11 @@ interface EstimateInput {
 	params: TaxYearParameters;
 }
 
+/** At state pension age the entrepreneur deductions are halved, rounded up to a euro. */
+function halvedForStatePension(amountCents: Cents): Cents {
+	return Math.ceil(amountCents / 200) * 100;
+}
+
 /** Core chain, isolated so the marginal rate can re-run it on a nudged profit. */
 function liabilityForProfit(
 	profitCents: Cents,
@@ -300,8 +305,15 @@ function liabilityForProfit(
 	total: Cents;
 } {
 	const { params, settings } = input;
+	const atPensionAge = settings.fiscal.reachedStatePensionAge;
 
 	// Step 2 — entrepreneur deductions.
+	const fullZelfstandigenaftrek = atPensionAge
+		? halvedForStatePension(params.zelfstandigenaftrekCents)
+		: params.zelfstandigenaftrekCents;
+	const fullStartersaftrek = atPensionAge
+		? halvedForStatePension(params.startersaftrekCents)
+		: params.startersaftrekCents;
 	let zelfstandigenaftrek = 0;
 	let startersaftrek = 0;
 
@@ -309,14 +321,11 @@ function liabilityForProfit(
 		// The self-employed deduction cannot create a loss, except for starters,
 		// who may carry the excess forward.
 		zelfstandigenaftrek = isStarter
-			? params.zelfstandigenaftrekCents
-			: Math.min(
-					params.zelfstandigenaftrekCents,
-					Math.max(0, profitCents),
-			  );
+			? fullZelfstandigenaftrek
+			: Math.min(fullZelfstandigenaftrek, Math.max(0, profitCents));
 
 		if (isStarter && settings.fiscal.startersaftrekYearsClaimed < 3) {
-			startersaftrek = params.startersaftrekCents;
+			startersaftrek = fullStartersaftrek;
 		}
 	}
 
@@ -339,7 +348,7 @@ function liabilityForProfit(
 	);
 
 	// Step 5 — brackets.
-	const brackets = settings.fiscal.reachedStatePensionAge
+	const brackets = atPensionAge
 		? params.box1BracketsAow
 		: params.box1Brackets;
 	const { totalCents: grossTax, charges } = applyBrackets(
@@ -354,9 +363,12 @@ function liabilityForProfit(
 	);
 	const generalCredit = evaluateCredit(
 		taxableIncome,
-		params.generalTaxCredit,
+		atPensionAge ? params.generalTaxCreditAow : params.generalTaxCredit,
 	);
-	const labourCredit = evaluateCredit(labourIncome, params.labourTaxCredit);
+	const labourCredit = evaluateCredit(
+		labourIncome,
+		atPensionAge ? params.labourTaxCreditAow : params.labourTaxCredit,
+	);
 	const incomeTax = Math.max(0, grossTax - generalCredit - labourCredit);
 
 	// Step 7 — healthcare contribution over the profit, capped.

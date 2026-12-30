@@ -131,7 +131,12 @@ export interface ExpenseTotals {
 	gross: Cents;
 	/** Net amount attributable to the business (after business-use share). */
 	businessNet: Cents;
-	/** Portion of the cost that actually reduces taxable profit. */
+	/** What the purchase really costs: net plus the VAT that cannot be reclaimed. */
+	costAfterReclaim: Cents;
+	/**
+	 * Portion of the cost that actually reduces taxable profit. VAT that cannot
+	 * be reclaimed is part of the cost, so a €109 lunch deducts 80% of €109.
+	 */
 	deductibleCost: Cents;
 	/** Portion of the VAT that may be reclaimed as voorbelasting. */
 	reclaimableVat: Cents;
@@ -170,12 +175,15 @@ export function expenseTotals(expense: Expense): ExpenseTotals {
 
 	const excluded = expense.status === 'excluded';
 
-	const deductibleCost = excluded
-		? 0
-		: percentOf(businessNet, expense.profitDeductiblePercent);
 	const reclaimableVat = excluded
 		? 0
 		: percentOf(businessVat, expense.vatDeductiblePercent);
+	const deductibleCost = excluded
+		? 0
+		: percentOf(
+				businessNet + businessVat - reclaimableVat,
+				expense.profitDeductiblePercent,
+		  );
 	const dueVat =
 		excluded || !purchaseShiftsVatToBuyer(expense.vatTreatment) ? 0 : vat;
 
@@ -184,6 +192,7 @@ export function expenseTotals(expense: Expense): ExpenseTotals {
 		vat,
 		gross: net + vat,
 		businessNet,
+		costAfterReclaim: net + vat - reclaimableVat,
 		deductibleCost,
 		reclaimableVat,
 		dueVat,

@@ -1,4 +1,5 @@
-import type { ExpenseCategory } from '@/domain/types';
+import type { ISODate } from '@/core/dates';
+import type { ExpenseCategory, VatRate } from '@/domain/types';
 
 /**
  * The deduction rulebook for a Dutch sole trader (eenmanszaak / ZZP).
@@ -9,9 +10,8 @@ import type { ExpenseCategory } from '@/domain/types';
  *   • profitDeductiblePercent — how much of the cost reduces your taxable profit
  *   • vatDeductiblePercent    — how much of the BTW you may reclaim as voorbelasting
  *
- * Home internet is the classic example: no profit deduction at all, but the VAT
- * on the business share is reclaimable. Restaurant bills are the mirror image:
- * 80% of the cost is deductible, none of the VAT is.
+ * A restaurant bill is the classic example: 80% of the cost is deductible, none
+ * of the VAT is reclaimable — and that lost VAT is itself part of the cost.
  *
  * Both percentages apply *after* the expense's businessUsePercent has been
  * taken off, so a 50%-business phone bill in a 100/100 category deducts half.
@@ -68,7 +68,8 @@ export const BUILT_IN_CATEGORIES: ExpenseCategory[] = [
 			'A home workspace is only deductible if it is a genuinely independent unit and you earn enough income in it.',
 		caveats: [
 			'The room needs its own entrance and sanitation — it must be rentable to a stranger.',
-			'You must earn at least 70% of your income in it (30% if you have no other workspace).',
+			'If you also have a workspace elsewhere, you must earn at least 70% of your income in this room.',
+			'If it is your only workspace, you must earn at least 70% in or from the room, and at least 30% in the room itself.',
 			'Almost no spare bedroom passes this test. If in doubt, use the non-qualifying category.',
 		],
 		reference: 'Wet IB 2001 art. 3.16 lid 1',
@@ -117,6 +118,7 @@ export const BUILT_IN_CATEGORIES: ExpenseCategory[] = [
 		caveats: [
 			'Private use must be carved out via the business-use percentage.',
 			'A subscription in your personal name is fine as long as you can show business use.',
+			'A landline subscription at home is different: the subscription is not deductible, only the business calls are.',
 		],
 		reference: 'Wet IB 2001 art. 3.8; art. 3.16 does not exclude telephony',
 		typicalVatRate: 21,
@@ -125,17 +127,17 @@ export const BUILT_IN_CATEGORIES: ExpenseCategory[] = [
 		id: 'internet_home',
 		label: 'Home internet subscription',
 		group: 'Communication & IT',
-		profitDeductiblePercent: 0,
+		profitDeductiblePercent: 100,
 		vatDeductiblePercent: 100,
 		verdict: 'partial',
 		rationale:
-			'The cost is NOT deductible from profit — it counts as a home cost — but the BTW on the business share can still be reclaimed.',
+			'The business share is deductible and its BTW reclaimable; the private share is neither. Set the business-use percentage first.',
 		caveats: [
-			'This asymmetry is deliberate and it is the single most commonly mis-booked expense.',
-			'Internet at a separate business address does not fall under this rule; use utilities instead.',
+			'There is no fixed percentage. Pick a share you can explain and write down how you got to it.',
+			'In an all-in-one package, leave out television and the landline subscription.',
 		],
 		reference:
-			'Wet IB 2001 art. 3.16 lid 1 (kosten werkruimte); Wet OB art. 15',
+			'Ondernemersplein — Aftrekken bedrijfskosten; Wet OB 1968 art. 15',
 		typicalVatRate: 21,
 	}),
 	category({
@@ -287,9 +289,11 @@ export const BUILT_IN_CATEGORIES: ExpenseCategory[] = [
 			'Overnight stays for work are deductible and — unlike restaurant meals — the VAT is reclaimable.',
 		caveats: [
 			'Breakfast and dinner on the same bill fall under the food & drink rules; split the invoice if you can.',
+			'Accommodation went from 9% to 21% BTW on 1 January 2026. Paying in 2025 for a stay in 2026 is also 21%.',
 		],
 		reference: 'Wet OB 1968; Wet IB 2001 art. 3.8',
-		typicalVatRate: 9,
+		typicalVatRate: 21,
+		earlierVatRate: { before: '2026-01-01', rate: 9 },
 	}),
 	category({
 		id: 'parking_tolls',
@@ -315,14 +319,13 @@ export const BUILT_IN_CATEGORIES: ExpenseCategory[] = [
 		vatDeductiblePercent: 0,
 		verdict: 'partial',
 		rationale:
-			'Representation costs are only 80% deductible from profit, and BTW on food and drink consumed on the premises is never reclaimable.',
+			'BTW on food and drink consumed on the premises is never reclaimable. Of the full bill, BTW included, 80% is deductible from profit.',
 		caveats: [
 			'The alternative to the 80% rule is deducting everything and adding back a flat amount — pick whichever is better and apply it consistently for the whole year.',
 			'Catering delivered to your own office is treated differently from eating at the restaurant; keep the receipts distinguishable.',
 			'A lunch with no business counterparty is private, not 80% deductible.',
 		],
-		reference:
-			'Wet IB 2001 art. 3.15; Besluit uitsluiting aftrek omzetbelasting art. 1 lid 1c',
+		reference: 'Wet IB 2001 art. 3.15; Wet OB 1968 art. 15 lid 5',
 		typicalVatRate: 9,
 	}),
 	category({
@@ -330,12 +333,14 @@ export const BUILT_IN_CATEGORIES: ExpenseCategory[] = [
 		label: 'Business gifts & relationship management',
 		group: 'Mixed-purpose costs',
 		profitDeductiblePercent: 80,
-		vatDeductiblePercent: 0,
+		vatDeductiblePercent: 100,
 		verdict: 'partial',
 		rationale:
-			'Same 80% regime as entertaining, with a separate VAT exclusion above €227 per recipient per year.',
+			'80% deductible from profit, like entertaining. The BTW is reclaimable while one recipient gets no more than €227 (excl. BTW) in a year.',
 		caveats: [
-			'VAT on gifts is excluded once you give one recipient more than €227 (excl. BTW) in a year.',
+			'Above €227 the BTW on everything that recipient got that year is lost, not just on the excess. Correct it in the last BTW return of the year.',
+			'Add up gifts to several people at the same client: a company counts as one recipient.',
+			'The limit does not apply if the recipient could reclaim at least 30% of the BTW themselves.',
 		],
 		reference: 'Wet IB 2001 art. 3.15; BUA art. 1 lid 1b',
 		typicalVatRate: 21,
@@ -732,6 +737,17 @@ export const CATEGORY_GROUPS = [
 	'Not deductible',
 	'Other',
 ];
+
+/** The usual VAT rate for a category on a given date. */
+export function typicalVatRateOn(
+	category: ExpenseCategory,
+	date: ISODate,
+): VatRate {
+	const earlier = category.earlierVatRate;
+	return earlier && date < earlier.before
+		? earlier.rate
+		: category.typicalVatRate;
+}
 
 export function findCategory(
 	categories: ExpenseCategory[],

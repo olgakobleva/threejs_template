@@ -125,9 +125,8 @@ export interface KiaResult {
 }
 
 /**
- * Simplified KIA: a flat percentage in the main band. The real schedule has a
- * plateau and a taper above the ceiling; this covers the band nearly every sole
- * trader falls into and says so when it does not.
+ * The statutory KIA table: a percentage up to the ceiling, then a fixed amount,
+ * then that amount tapering to zero.
  */
 export function computeKia(
 	assets: Asset[],
@@ -156,21 +155,26 @@ export function computeKia(
 			qualifyingInvestmentCents: qualifying,
 			allowanceCents: 0,
 			applies: false,
-			explanation: `Total qualifying investment is below the threshold for ${year}, so no investment allowance applies.`,
+			explanation: `Total qualifying investment does not exceed the threshold for ${year}, so no investment allowance applies.`,
 		};
 	}
 
 	if (qualifying > params.kiaCeilingCents) {
+		const taper = percentOf(
+			Math.max(0, qualifying - params.kiaTaperFromCents),
+			params.kiaTaperPercent,
+		);
+		const allowanceCents = Math.max(0, params.kiaPlateauCents - taper);
 		return {
 			qualifyingInvestmentCents: qualifying,
-			allowanceCents: percentOf(
-				params.kiaCeilingCents,
-				params.kiaRatePercent,
-			),
-			applies: true,
+			allowanceCents,
+			applies: allowanceCents > 0,
 			explanation:
-				'Your investment exceeds the band this app models. Above the ceiling the allowance ' +
-				'plateaus and then tapers — check the exact figure with the Belastingdienst before filing.',
+				allowanceCents === 0
+					? `Total investment is above the level where the allowance ends for ${year}.`
+					: taper > 0
+					? `The fixed allowance for larger investments, reduced by ${params.kiaTaperPercent}% of the part above the taper limit.`
+					: 'The fixed allowance for larger investments.',
 		};
 	}
 

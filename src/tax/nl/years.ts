@@ -34,6 +34,9 @@ const YEAR_2024: TaxYearParameters = {
 	kiaThresholdCents: EUR(2_800),
 	kiaCeilingCents: EUR(69_765),
 	kiaRatePercent: 28,
+	kiaPlateauCents: EUR(19_535),
+	kiaTaperFromCents: EUR(129_194),
+	kiaTaperPercent: 7.56,
 	mileageAllowanceCentsPerKm: 23,
 	capitalisationThresholdCents: EUR(450),
 	maxDepreciationPercent: 20,
@@ -49,6 +52,18 @@ const YEAR_2024: TaxYearParameters = {
 		{ fromCents: EUR(11_490), baseCents: EUR(968), ratePercent: 31.433 },
 		{ fromCents: EUR(24_820), baseCents: EUR(5_158), ratePercent: 2.471 },
 		{ fromCents: EUR(39_957), baseCents: EUR(5_532), ratePercent: -6.51 },
+		{ fromCents: EUR(124_935), baseCents: 0, ratePercent: 0 },
+	],
+	generalTaxCreditAow: [
+		{ fromCents: 0, baseCents: EUR(1_735), ratePercent: 0 },
+		{ fromCents: EUR(24_813), baseCents: EUR(1_735), ratePercent: -3.42 },
+		{ fromCents: EUR(75_518), baseCents: 0, ratePercent: 0 },
+	],
+	labourTaxCreditAow: [
+		{ fromCents: 0, baseCents: 0, ratePercent: 4.346 },
+		{ fromCents: EUR(11_490), baseCents: EUR(501), ratePercent: 16.214 },
+		{ fromCents: EUR(24_820), baseCents: EUR(2_662), ratePercent: 1.275 },
+		{ fromCents: EUR(39_957), baseCents: EUR(2_854), ratePercent: -3.358 },
 		{ fromCents: EUR(124_935), baseCents: 0, ratePercent: 0 },
 	],
 	zvwRatePercent: 5.32,
@@ -76,9 +91,12 @@ const YEAR_2025: TaxYearParameters = {
 	startersaftrekCents: EUR(2_123),
 	hoursCriterion: 1225,
 	mkbProfitExemptionPercent: 12.7,
-	kiaThresholdCents: EUR(2_901),
+	kiaThresholdCents: EUR(2_900),
 	kiaCeilingCents: EUR(70_602),
 	kiaRatePercent: 28,
+	kiaPlateauCents: EUR(19_769),
+	kiaTaperFromCents: EUR(130_744),
+	kiaTaperPercent: 7.56,
 	mileageAllowanceCentsPerKm: 23,
 	capitalisationThresholdCents: EUR(450),
 	maxDepreciationPercent: 20,
@@ -96,6 +114,18 @@ const YEAR_2025: TaxYearParameters = {
 		{ fromCents: EUR(43_071), baseCents: EUR(5_599), ratePercent: -6.51 },
 		{ fromCents: EUR(129_078), baseCents: 0, ratePercent: 0 },
 	],
+	generalTaxCreditAow: [
+		{ fromCents: 0, baseCents: EUR(1_536), ratePercent: 0 },
+		{ fromCents: EUR(28_406), baseCents: EUR(1_536), ratePercent: -3.17 },
+		{ fromCents: EUR(76_817), baseCents: 0, ratePercent: 0 },
+	],
+	labourTaxCreditAow: [
+		{ fromCents: 0, baseCents: 0, ratePercent: 4.029 },
+		{ fromCents: EUR(12_169), baseCents: EUR(491), ratePercent: 15.023 },
+		{ fromCents: EUR(26_288), baseCents: EUR(2_612), ratePercent: 1.13 },
+		{ fromCents: EUR(43_071), baseCents: EUR(2_802), ratePercent: -3.257 },
+		{ fromCents: EUR(129_078), baseCents: 0, ratePercent: 0 },
+	],
 	zvwRatePercent: 5.26,
 	zvwMaxIncomeCents: EUR(75_864),
 	korTurnoverCeilingCents: EUR(20_000),
@@ -105,20 +135,66 @@ const YEAR_2025: TaxYearParameters = {
 		'Pre-filled from public 2025 figures. Verify at belastingdienst.nl.',
 };
 
-/**
- * 2026 is the least reliable entry here: the deduction phase-out schedule is
- * known, but brackets and credits are indexed annually. Everything below is a
- * projection. Open Settings → Tax years and correct it before you rely on it.
- */
 const YEAR_2026: TaxYearParameters = {
-	...YEAR_2025,
 	year: 2026,
+	box1Brackets: [
+		{ upToCents: EUR(38_883), ratePercent: 35.75 },
+		{ upToCents: EUR(78_426), ratePercent: 37.56 },
+		{ upToCents: null, ratePercent: 49.5 },
+	],
+	box1BracketsAow: [
+		{ upToCents: EUR(38_883), ratePercent: 17.85 },
+		{ upToCents: EUR(78_426), ratePercent: 37.56 },
+		{ upToCents: null, ratePercent: 49.5 },
+	],
 	zelfstandigenaftrekCents: EUR(1_200),
+	startersaftrekCents: EUR(2_123),
+	hoursCriterion: 1225,
+	mkbProfitExemptionPercent: 12.7,
+	kiaThresholdCents: EUR(2_900),
+	kiaCeilingCents: EUR(71_683),
+	kiaRatePercent: 28,
+	kiaPlateauCents: EUR(20_072),
+	kiaTaperFromCents: EUR(132_746),
+	kiaTaperPercent: 7.56,
+	// Raised from 23 cents in May 2026, backdated to 1 January (Stcrt. 2026, 18302).
+	mileageAllowanceCentsPerKm: 25,
+	capitalisationThresholdCents: EUR(450),
+	maxDepreciationPercent: 20,
+	mixedCostsFlatAddbackCents: EUR(5_700),
+	mixedCostsDeductiblePercent: 80,
+	generalTaxCredit: [
+		{ fromCents: 0, baseCents: EUR(3_115), ratePercent: 0 },
+		{ fromCents: EUR(29_736), baseCents: EUR(3_115), ratePercent: -6.398 },
+		{ fromCents: EUR(78_426), baseCents: 0, ratePercent: 0 },
+	],
+	labourTaxCredit: [
+		{ fromCents: 0, baseCents: 0, ratePercent: 8.324 },
+		{ fromCents: EUR(11_965), baseCents: EUR(996), ratePercent: 31.009 },
+		{ fromCents: EUR(25_845), baseCents: EUR(5_300), ratePercent: 1.95 },
+		{ fromCents: EUR(45_592), baseCents: EUR(5_685), ratePercent: -6.51 },
+		{ fromCents: EUR(132_920), baseCents: 0, ratePercent: 0 },
+	],
+	generalTaxCreditAow: [
+		{ fromCents: 0, baseCents: EUR(1_556), ratePercent: 0 },
+		{ fromCents: EUR(29_736), baseCents: EUR(1_556), ratePercent: -3.195 },
+		{ fromCents: EUR(78_426), baseCents: 0, ratePercent: 0 },
+	],
+	labourTaxCreditAow: [
+		{ fromCents: 0, baseCents: 0, ratePercent: 4.156 },
+		// 498 and 2,840 follow from the published percentages; not seen in print.
+		{ fromCents: EUR(11_965), baseCents: EUR(498), ratePercent: 15.483 },
+		{ fromCents: EUR(25_845), baseCents: EUR(2_647), ratePercent: 0.974 },
+		{ fromCents: EUR(45_592), baseCents: EUR(2_840), ratePercent: -3.25 },
+		{ fromCents: EUR(132_920), baseCents: 0, ratePercent: 0 },
+	],
+	zvwRatePercent: 4.85,
+	zvwMaxIncomeCents: EUR(79_409),
+	korTurnoverCeilingCents: EUR(20_000),
+	vatRates: [21, 9, 0],
 	verifiedByUser: false,
 	sourceNote:
-		'PROJECTION. Only the zelfstandigenaftrek phase-out is scheduled; brackets, ' +
-		'credits and thresholds are copied from 2025 and are almost certainly wrong. ' +
-		'Correct them in Settings → Tax years before filing.',
+		'Pre-filled from public 2026 figures. Verify at belastingdienst.nl.',
 };
 
 const BUILT_IN: Record<number, TaxYearParameters> = {

@@ -268,9 +268,8 @@ function Rulebook(): JSX.Element {
 			<Banner tone="info" title="Two questions, not one">
 				Dutch law asks separately whether a cost reduces your taxable
 				profit and whether you can reclaim the BTW on it. The two
-				columns below often disagree — home internet deducts nothing but
-				reclaims VAT; a restaurant bill deducts 80% but reclaims
-				nothing.
+				columns below often disagree — a restaurant bill deducts 80% but
+				reclaims nothing.
 			</Banner>
 
 			<div className="toolbar">

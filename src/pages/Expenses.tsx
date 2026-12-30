@@ -13,6 +13,7 @@ import { formatMoney, splitGross, type Cents } from '@/core/money';
 import { expenseTotals, PURCHASE_TREATMENT_LABELS } from '@/tax/nl/vat';
 import { reviewExpense, type DeductionFlag } from '@/tax/nl/deductibility';
 import { taxYearParameters } from '@/tax/nl/years';
+import { typicalVatRateOn } from '@/tax/nl/categories';
 import { scanReceipt } from '@/ai/receipts';
 import { describeAiError, isAiReady } from '@/ai/client';
 import {
@@ -482,7 +483,9 @@ function ExpenseEditor({
 			categoryId,
 			profitDeductiblePercent: next?.profitDeductiblePercent ?? 0,
 			vatDeductiblePercent: next?.vatDeductiblePercent ?? 0,
-			vatRate: next?.typicalVatRate ?? working.vatRate,
+			vatRate: next
+				? typicalVatRateOn(next, working.date)
+				: working.vatRate,
 		});
 	}
 

@@ -14,17 +14,21 @@ Dutch law asks separately:
 They frequently disagree, and this is the single largest source of mis-booked
 expenses:
 
-| Cost                     | Profit | BTW                    | Why                                                                           |
-| ------------------------ | ------ | ---------------------- | ----------------------------------------------------------------------------- |
-| Home internet            | 0%     | 100% of business share | Counts as a home cost for IB, but the VAT stays deductible                    |
-| Restaurant, entertaining | 80%    | 0%                     | Mixed-cost regime; VAT on food and drink consumed on the premises is excluded |
-| Hotel on a business trip | 100%   | 100%                   | Accommodation is not food and drink                                           |
-| Business insurance       | 100%   | 0%                     | Insurance is VAT-exempt, so there is no VAT to reclaim                        |
-| Fines                    | 0%     | 0%                     | Explicitly excluded, including on business trips                              |
-| Ordinary clothing        | 0%     | 0%                     | Unless it carries a logo of at least 70 cm²                                   |
+| Cost                     | Profit | BTW             | Why                                                                           |
+| ------------------------ | ------ | --------------- | ----------------------------------------------------------------------------- |
+| Home internet            | 100%   | 100%            | Business share only, on both sides                                            |
+| Business gifts           | 80%    | 100% up to €227 | Per recipient per year; above it the BTW on the whole amount is lost          |
+| Restaurant, entertaining | 80%    | 0%              | Mixed-cost regime; VAT on food and drink consumed on the premises is excluded |
+| Hotel on a business trip | 100%   | 100%            | Accommodation is not food and drink                                           |
+| Business insurance       | 100%   | 0%              | Insurance is VAT-exempt, so there is no VAT to reclaim                        |
+| Fines                    | 0%     | 0%              | Explicitly excluded, including on business trips                              |
+| Ordinary clothing        | 0%     | 0%              | Unless it carries a logo of at least 70 cm²                                   |
 
 Each expense carries a **business-use percentage** applied before both columns,
 so a phone line at 60% business use in a 100/100 category deducts 60%.
+
+BTW that cannot be reclaimed is part of the cost: a €109 restaurant bill deducts
+80% of €109, not 80% of the €100 before BTW.
 
 ## Order of operations for income tax
 
@@ -59,6 +63,18 @@ Two details the app gets right and that are easy to get wrong by hand:
     applies it unrestricted for them.
 -   The **MKB exemption applies to a loss too**, reducing it. It is a percentage of
     whatever remains after the entrepreneur deductions, positive or negative.
+
+## State pension age
+
+For someone of AOW age on 1 January the zelfstandigenaftrek and startersaftrek
+are halved, and the tax credits use their own lower tables. Reaching AOW age
+partway through a year has separate rates that the app does not model.
+
+## Investment allowance (KIA)
+
+Total qualifying investment above €2,900 in a year gives 28% extra deduction, up
+to €71,683 in 2026. Beyond that it is a fixed €20,072, tapering to zero from
+€132,746. Items under €450 do not count.
 
 ## The hours criterion
 
@@ -128,6 +144,5 @@ Watch the turnover ceiling — passing it ends the exemption mid-year.
 
 Not modelled: loss carry-forward between years, the oudedagsreserve (FOR),
 co-entrepreneurs and partnerships, boxes 2 and 3, a fiscal partner's position,
-provisional assessments already paid, the One Stop Shop, the KIA taper above the
-ceiling, and the bijtelling calculation for a business car (the app records the
+provisional assessments already paid, the One Stop Shop, and the bijtelling calculation for a business car (the app records the
 category and warns, but does not compute the add-back).

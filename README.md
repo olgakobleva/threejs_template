@@ -49,8 +49,8 @@ to have when someone asks about that line three years from now.
 
 **The two-column rule.** Dutch law asks separately whether a cost reduces your
 profit and whether you can reclaim the BTW on it, and the answers often differ.
-Home internet deducts nothing but reclaims VAT on the business share. A
-restaurant bill deducts 80% and reclaims nothing. The app models both columns
+A restaurant bill deducts 80% and reclaims nothing; business insurance deducts
+in full and has no BTW to reclaim. The app models both columns
 everywhere, and the rulebook tab explains each one with its legal reference.
 
 **Checks** — a deterministic pass over every expense, with no API calls: costs

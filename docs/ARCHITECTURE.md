@@ -63,8 +63,8 @@ file with their legal references. Neither failure mode hides inside the other.
 **Two columns, never one.** Profit-deductibility and VAT-reclaimability are
 separate fields on every expense and every category, because Dutch law treats
 them separately. Collapsing them into a single "deductible?" flag would be
-simpler and wrong — home internet (0% profit, 100% VAT) and restaurant bills
-(80% profit, 0% VAT) are both common and both would break.
+simpler and wrong — restaurant bills (80% profit, 0% VAT) and conference tickets
+(80% profit, 100% VAT) are both common and both would break.
 
 ## Money and dates
 
@@ -84,6 +84,5 @@ so on the BTW page.
 
 Loss carry-forward between years, the oudedagsreserve, co-entrepreneurs and
 partnerships, boxes 2 and 3, a fiscal partner's position, provisional assessments
-already paid, the One Stop Shop for EU distance selling, and the KIA taper above
-the ceiling. Where one of these is likely to matter, the relevant page says so
+already paid, and the One Stop Shop for EU distance selling. Where one of these is likely to matter, the relevant page says so
 rather than quietly producing a number.

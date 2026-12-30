@@ -14,6 +14,7 @@ import { formatMoney, parseAmount, toDecimalString } from '@/core/money';
 import { newId, nowTimestamp } from '@/core/id';
 import { invoiceTotals } from '@/tax/nl/vat';
 import { suggestCategory } from '@/tax/nl/deductibility';
+import { typicalVatRateOn } from '@/tax/nl/categories';
 import {
 	Badge,
 	Banner,
@@ -316,7 +317,9 @@ function TransactionRow({
 			categoryId: suggested?.id ?? 'uncategorised',
 			netCents: Math.abs(transaction.amountCents),
 			vatCents: 0,
-			vatRate: suggested?.typicalVatRate ?? 21,
+			vatRate: suggested
+				? typicalVatRateOn(suggested, transaction.date)
+				: 21,
 			profitDeductiblePercent: suggested?.profitDeductiblePercent ?? 0,
 			vatDeductiblePercent: suggested?.vatDeductiblePercent ?? 0,
 			paymentMethod: 'bank',

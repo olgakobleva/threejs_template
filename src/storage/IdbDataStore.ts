@@ -1,4 +1,4 @@
-import { openDB, type IDBPDatabase } from 'idb';
+import { deleteDB, openDB, type IDBPDatabase } from 'idb';
 import type {
 	Attachment,
 	DatabaseSnapshot,
@@ -16,6 +16,8 @@ import {
 } from './DataStore';
 
 const DB_NAME = 'qwartal';
+/** The app's name until November 2026; books entered then live under it. */
+const LEGACY_DB_NAME = 'ledgerly';
 
 const COLLECTIONS: CollectionName[] = [
 	'contacts',
@@ -31,6 +33,8 @@ const COLLECTIONS: CollectionName[] = [
 
 const META_STORE = 'settings';
 const ATTACHMENT_STORE = 'attachments';
+/** Kept beside the settings record once the legacy database has been dealt with. */
+const LEGACY_MARKER = { id: 'legacy-import-done' };
 
 /**
  * IndexedDB implementation. Everything — including receipt scans — lives in the
@@ -63,32 +67,104 @@ export class IdbDataStore implements DataStore {
 		return this.db;
 	}
 
-	async initialise(): Promise<void> {
+	private initialising: Promise<void> | null = null;
+
+	/** Overlapping calls share one run, so the legacy import cannot race itself. */
+	initialise(): Promise<void> {
+		this.initialising ??= this.runInitialise().finally(() => {
+			this.initialising = null;
+		});
+		return this.initialising;
+	}
+
+	private async runInitialise(): Promise<void> {
 		const db = await this.connection();
+		await this.importLegacyDatabase(db);
 
 		const existingSettings = await db.get(META_STORE, 'settings');
 		if (!existingSettings) {
 			await db.put(META_STORE, defaultSettings());
 		}
 
-		// Seed built-in categories, and top up any added in a later release
-		// without touching the user's edits to existing ones.
+		// Built-in categories are code, not user data: refresh them so corrected
+		// tax rules reach existing books. Custom categories are left alone.
 		const existingCategories = (await db.getAll(
 			'categories',
 		)) as ExpenseCategory[];
-		const existingIds = new Set(
-			existingCategories.map((category) => category.id),
+		const customIds = new Set(
+			existingCategories
+				.filter((category) => category.isCustom)
+				.map((category) => category.id),
 		);
-		const missing = BUILT_IN_CATEGORIES.filter(
-			(category) => !existingIds.has(category.id),
+		const tx = db.transaction('categories', 'readwrite');
+		await Promise.all(
+			BUILT_IN_CATEGORIES.filter(
+				(category) => !customIds.has(category.id),
+			).map((category) => tx.store.put(category)),
 		);
-		if (missing.length > 0) {
-			const tx = db.transaction('categories', 'readwrite');
-			await Promise.all(
-				missing.map((category) => tx.store.put(category)),
-			);
-			await tx.done;
+		await tx.done;
+	}
+
+	/**
+	 * Bring over books entered before the rename. Runs once, adds only records
+	 * that are not here yet, and leaves the old database in place as a fallback.
+	 */
+	private async importLegacyDatabase(db: IDBPDatabase): Promise<void> {
+		if (await db.get(META_STORE, LEGACY_MARKER.id)) return;
+
+		let existed = true;
+		const legacy = await openDB(LEGACY_DB_NAME, undefined, {
+			upgrade(_db, oldVersion) {
+				if (oldVersion === 0) existed = false;
+			},
+		});
+
+		const stores = [...COLLECTIONS, ATTACHMENT_STORE].filter(
+			(name) =>
+				name !== 'categories' && legacy.objectStoreNames.contains(name),
+		);
+		const records = await Promise.all(
+			stores.map(async (name) => ({
+				name,
+				rows: (await legacy.getAll(name)) as Array<{ id: string }>,
+			})),
+		);
+		const oldSettings = legacy.objectStoreNames.contains(META_STORE)
+			? ((await legacy.get(META_STORE, 'settings')) as
+					| Settings
+					| undefined)
+			: undefined;
+		legacy.close();
+		if (!existed) await deleteDB(LEGACY_DB_NAME);
+
+		const tx = db.transaction([...stores, META_STORE], 'readwrite');
+		for (const { name, rows } of records) {
+			const target = tx.objectStore(name);
+			const present = new Set(await target.getAllKeys());
+			for (const row of rows) {
+				if (!present.has(row.id)) await target.put(row);
+			}
 		}
+
+		const meta = tx.objectStore(META_STORE);
+		if (oldSettings) {
+			const current = (await meta.get('settings')) as
+				| Settings
+				| undefined;
+			const base = current?.onboardingComplete ? current : oldSettings;
+			await meta.put({
+				...base,
+				invoicing: {
+					...base.invoicing,
+					nextSequence: Math.max(
+						oldSettings.invoicing.nextSequence,
+						current?.invoicing.nextSequence ?? 1,
+					),
+				},
+			});
+		}
+		await meta.put(LEGACY_MARKER);
+		await tx.done;
 	}
 
 	async getSettings(): Promise<Settings> {
@@ -197,7 +273,7 @@ export class IdbDataStore implements DataStore {
 	}
 
 	async importAll(snapshot: DatabaseSnapshot): Promise<void> {
-		await this.clearAll();
+		await this.wipe();
 		const db = await this.connection();
 
 		await db.put(META_STORE, { ...snapshot.settings, id: 'settings' });
@@ -221,10 +297,18 @@ export class IdbDataStore implements DataStore {
 	}
 
 	async clearAll(): Promise<void> {
+		await this.wipe();
+		// Not awaited: another open tab can hold the deletion up indefinitely.
+		void deleteDB(LEGACY_DB_NAME).catch(() => undefined);
+	}
+
+	private async wipe(): Promise<void> {
 		const db = await this.connection();
 		const stores = [...COLLECTIONS, META_STORE, ATTACHMENT_STORE];
 		const tx = db.transaction(stores, 'readwrite');
 		await Promise.all(stores.map((store) => tx.objectStore(store).clear()));
+		// Without the marker the next start would import the old books again.
+		await tx.objectStore(META_STORE).put(LEGACY_MARKER);
 		await tx.done;
 	}
 }
